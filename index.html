@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="hr" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tablica Množenja</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Nunito', sans-serif; }
+    
+    .stone-button {
+      background: linear-gradient(145deg, #8b9dc3, #5d6d7e);
+      border: 3px solid #4a5568;
+      border-radius: 12px;
+      box-shadow: 
+        inset 2px 2px 4px rgba(255,255,255,0.2),
+        inset -2px -2px 4px rgba(0,0,0,0.3),
+        4px 4px 8px rgba(0,0,0,0.4);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+    
+    .stone-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: 
+        radial-gradient(ellipse at 20% 20%, rgba(255,255,255,0.15) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(0,0,0,0.1) 0%, transparent 50%);
+      pointer-events: none;
+    }
+    
+    .stone-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 
+        inset 2px 2px 4px rgba(255,255,255,0.2),
+        inset -2px -2px 4px rgba(0,0,0,0.3),
+        6px 6px 12px rgba(0,0,0,0.5);
+    }
+    
+    .stone-button:active {
+      transform: translateY(1px);
+      box-shadow: 
+        inset 2px 2px 4px rgba(255,255,255,0.1),
+        inset -2px -2px 4px rgba(0,0,0,0.4),
+        2px 2px 4px rgba(0,0,0,0.3);
+    }
+    
+    .stone-button.selected {
+      background: linear-gradient(145deg, #68d391, #38a169);
+      border-color: #276749;
+      box-shadow: 
+        inset 2px 2px 4px rgba(255,255,255,0.3),
+        inset -2px -2px 4px rgba(0,0,0,0.2),
+        0 0 20px rgba(72, 187, 120, 0.5),
+        4px 4px 8px rgba(0,0,0,0.4);
+    }
+    
+    .stone-button.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 2px;
+      right: 6px;
+      font-size: 12px;
+      color: #276749;
+      font-weight: bold;
+    }
+    
+    @keyframes bounce-in {
+      0% { transform: scale(0.8); opacity: 0; }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+    
+    @keyframes celebrate {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); }
+    }
+    
+    .bounce-in { animation: bounce-in 0.4s ease-out; }
+    .shake { animation: shake 0.4s ease-in-out; }
+    .celebrate { animation: celebrate 0.3s ease-in-out; }
+    
+    .answer-btn {
+      transition: all 0.15s ease;
+    }
+    
+    .answer-btn:hover {
+      transform: scale(1.05);
+    }
+    
+    .correct-answer {
+      background: linear-gradient(145deg, #68d391, #38a169) !important;
+      animation: celebrate 0.3s ease-in-out;
+    }
+    
+    .wrong-answer {
+      background: linear-gradient(145deg, #fc8181, #e53e3e) !important;
+      animation: shake 0.4s ease-in-out;
+    }
+    
+    .progress-fill {
+      transition: width 0.3s ease;
+    }
+    
+    .floating-emoji {
+      position: absolute;
+      font-size: 2rem;
+      animation: float-up 1s ease-out forwards;
+      pointer-events: none;
+    }
+    
+    @keyframes float-up {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-60px) scale(1.5); }
+    }
+    
+    @keyframes fireworks {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+    
+    .firework {
+      position: fixed;
+      pointer-events: none;
+      animation: fireworks 1s ease-out forwards;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-800 overflow-auto">
+  <div id="app" class="min-h-full w-full flex"><!-- Sidebar s kamenim gumbima -->
+   <aside id="sidebar" class="w-24 md:w-28 bg-gradient-to-b from-slate-800 to-slate-900 p-3 flex flex-col items-center border-r-4 border-slate-700 shadow-2xl">
+    <h3 class="text-white text-xs font-bold mb-3 text-center tracking-wide uppercase opacity-80">Brojevi</h3>
+    <div class="flex flex-col gap-2" id="number-buttons"><!-- Kameni gumbi će biti generirani JS-om -->
+    </div>
+   </aside><!-- Glavni sadržaj -->
+   <main class="flex-1 flex flex-col items-center justify-center p-4 md:p-8"><!-- Početni ekran -->
+    <div id="start-screen" class="text-center bounce-in">
+     <div class="mb-6"><span class="text-6xl">🧮</span>
+     </div>
+     <h1 id="app-title" class="text-3xl md:text-5xl font-bold text-white mb-2" style="font-family: 'Fredoka', sans-serif; text-shadow: 3px 3px 6px rgba(0,0,0,0.3);">Tablica množenja</h1>
+     <p class="text-purple-300 text-sm mb-6">made by Kaja</p>
+     <p class="text-purple-200 text-lg mb-6 max-w-md mx-auto">Odaberi brojeve koje želiš vježbati (nalaze se s lijeve strane), zatim odaberi želiš li računati s 0 ili ne, označi broj zadataka i započni s vježbom!</p>
+     <div id="selected-info" class="bg-white/10 backdrop-blur rounded-xl p-4 mb-6 min-h-[60px]">
+      <p class="text-purple-200 text-sm">Odabrani brojevi:</p>
+      <p id="selected-numbers-display" class="text-white font-bold text-lg">Nijedan broj nije odabran</p>
+     </div>
+     <div class="mb-6 bg-white/10 backdrop-blur rounded-xl p-4">
+      <p class="text-purple-200 text-sm mb-3">Broj zadataka:</p>
+      <div class="flex gap-2 justify-center flex-wrap">
+       <button class="task-count-btn px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg transition-all" data-tasks="5">5</button> <button class="task-count-btn px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg transition-all" data-tasks="10">10</button> <button class="task-count-btn px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg transition-all" data-tasks="15">15</button> <button class="task-count-btn px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg transition-all" data-tasks="20">20</button>
+      </div>
+      <p class="text-white font-bold text-center mt-3">Odabrano: <span id="selected-tasks">10</span></p>
+     </div>
+     <div class="mb-6 bg-white/10 backdrop-blur rounded-xl p-4">
+      <p class="text-purple-200 text-sm mb-3">Razina vježbanja:</p>
+      <div class="flex gap-3 justify-center flex-wrap">
+       <button class="level-btn px-4 py-2 bg-white/20 hover:bg-white/30 text-white font-bold rounded-lg transition-all" data-include-zero="false">Bez nule (1-9)</button> <button class="level-btn px-4 py-2 bg-emerald-500/50 text-white font-bold rounded-lg transition-all" data-include-zero="true">S nulom (0-9)</button>
+      </div>
+     </div><button id="start-btn" disabled class="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold text-xl rounded-2xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"> Započni vježbu! </button>
+    </div><!-- Ekran za vježbu -->
+    <div id="game-screen" class="hidden w-full max-w-lg"><!-- Progress bar -->
+     <div class="mb-6">
+      <div class="flex justify-between text-white text-sm mb-2"><span>Pitanje <span id="current-q">1</span>/<span id="max-q">10</span></span> <span>Bodovi: <span id="score">0</span></span>
+      </div>
+      <div class="h-3 bg-white/20 rounded-full overflow-hidden">
+       <div id="progress-bar" class="h-full bg-gradient-to-r from-yellow-400 to-orange-500 progress-fill" style="width: 10%"></div>
+      </div>
+     </div><!-- Pitanje -->
+     <div id="question-card" class="bg-white/10 backdrop-blur-lg rounded-3xl p-8 text-center shadow-2xl">
+      <div class="text-6xl mb-4" id="question-emoji">
+       🤔
+      </div>
+      <h2 id="question-text" class="text-3xl md:text-4xl font-bold text-white mb-8" style="font-family: 'Fredoka', sans-serif;">7 × 8 = ?</h2>
+      <div class="mb-6 bg-white/5 rounded-xl p-4">
+       <p id="answer-display" class="text-4xl font-bold text-white text-center h-12 flex items-center justify-center">0</p>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-4 max-w-xs mx-auto"><button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="1">1</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="2">2</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="3">3</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="4">4</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="5">5</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="6">6</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="7">7</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="8">8</button> <button class="digit-btn px-4 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="9">9</button>
+      </div>
+      <div class="flex justify-center mb-4"><button class="digit-btn px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-bold text-xl rounded-lg transition-all" data-digit="0">0</button>
+      </div>
+      <div class="flex gap-3 justify-center mb-4">
+       <button id="check-btn" class="px-6 py-3 bg-green-500 hover:bg-green-600 text-white font-bold rounded-lg transition-all">✓ Provjeri</button> <button id="clear-btn" class="px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-bold rounded-lg transition-all">✕ Poništi</button>
+      </div>
+      <div id="feedback" class="mt-6 text-xl font-bold h-8"></div>
+     </div>
+    </div><!-- Završni ekran -->
+    <div id="end-screen" class="hidden text-center bounce-in">
+     <div class="text-8xl mb-6" id="end-emoji">
+      🏆
+     </div>
+     <h2 id="end-title" class="text-4xl font-bold text-white mb-4" style="font-family: 'Fredoka', sans-serif;">Odlično!</h2>
+     <p id="end-message" class="text-purple-200 text-xl mb-4"></p>
+     <div class="bg-white/10 backdrop-blur rounded-xl p-6 mb-6">
+      <p class="text-white text-3xl font-bold"><span id="final-score">0</span>/<span id="final-max">10</span></p>
+      <p class="text-purple-200">točnih odgovora</p>
+     </div>
+     <div class="flex gap-4 justify-center flex-wrap"><button id="retry-btn" class="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all"> 🔄 Ponovi </button> <button id="new-game-btn" class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all"> 🎯 Nova igra </button>
+     </div>
+    </div>
+   </main>
+  </div>
+  <script>
+    // Konfiguracija
+    const defaultConfig = {
+      app_title: 'Tablica množenja i dijeljenja',
+      start_button_text: 'Započni vježbu!',
+      primary_color: '#6366f1',
+      secondary_color: '#1e1b4b',
+      text_color: '#ffffff',
+      accent_color: '#10b981',
+      surface_color: '#334155',
+      font_family: 'Nunito',
+      font_size: 16
+    };
+
+    // Stanje igre
+    let selectedNumbers = new Set();
+    let taskCount = 10;
+    let currentQuestion = 0;
+    let score = 0;
+    let questions = [];
+    let answered = false;
+    let currentAnswer = '';
+    let includeZero = true;
+
+    // Generiranje kamenih gumba za brojeve
+    function createNumberButtons() {
+      const container = document.getElementById('number-buttons');
+      container.innerHTML = '';
+      
+      for (let i = 0; i <= 10; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'stone-button w-14 h-14 md:w-16 md:h-16 text-white font-bold text-xl flex items-center justify-center cursor-pointer';
+        btn.textContent = i;
+        btn.dataset.number = i;
+        
+        btn.addEventListener('click', () => toggleNumber(i, btn));
+        container.appendChild(btn);
+      }
+    }
+
+    // Odabir/deselektiranje broja
+    function toggleNumber(num, btn) {
+      if (selectedNumbers.has(num)) {
+        selectedNumbers.delete(num);
+        btn.classList.remove('selected');
+      } else {
+        selectedNumbers.add(num);
+        btn.classList.add('selected');
+      }
+      updateSelectedDisplay();
+    }
+
+    // Ažuriranje prikaza odabranih brojeva
+    function updateSelectedDisplay() {
+      const display = document.getElementById('selected-numbers-display');
+      const startBtn = document.getElementById('start-btn');
+      
+      if (selectedNumbers.size === 0) {
+        display.textContent = 'Nijedan broj nije odabran';
+        startBtn.disabled = true;
+      } else {
+        const sorted = [...selectedNumbers].sort((a, b) => a - b);
+        display.textContent = sorted.join(', ');
+        startBtn.disabled = false;
+      }
+    }
+
+    // Generiranje pitanja
+    function generateQuestions() {
+      questions = [];
+      let nums = [...selectedNumbers];
+      
+      // Filtriraj nulu ako je uključena samo do razine 9
+      if (!includeZero) {
+        nums = nums.filter(n => n !== 0);
+      }
+      
+      for (let i = 0; i < taskCount; i++) {
+        const selectedNum = nums[Math.floor(Math.random() * nums.length)];
+        let otherNum;
+        
+        // Ako je nula odabrana, može biti samo kao množitelj
+        if (selectedNum === 0) {
+          otherNum = Math.floor(Math.random() * 10) + 1;
+          questions.push({
+            text: `${otherNum} · 0 = ?`,
+            answer: 0,
+            type: 'multiplication'
+          });
+        } else {
+          otherNum = includeZero ? Math.floor(Math.random() * 11) : Math.floor(Math.random() * 10) + 1;
+          const isMultiplication = Math.random() > 0.3;
+          
+          if (isMultiplication) {
+            questions.push({
+              text: `${selectedNum} · ${otherNum} = ?`,
+              answer: selectedNum * otherNum,
+              type: 'multiplication'
+            });
+          } else {
+            const product = selectedNum * otherNum;
+            questions.push({
+              text: `${product} ∶ ${selectedNum} = ?`,
+              answer: otherNum,
+              type: 'division'
+            });
+          }
+        }
+      }
+    }
+
+    // Generiranje opcija za odgovor
+    function generateAnswerOptions(correctAnswer) {
+      const options = new Set([correctAnswer]);
+      
+      while (options.size < 4) {
+        let wrong;
+        const variance = Math.floor(Math.random() * 20) - 10;
+        wrong = Math.max(0, correctAnswer + variance);
+        if (wrong !== correctAnswer) {
+          options.add(wrong);
+        }
+      }
+      
+      return [...options].sort(() => Math.random() - 0.5);
+    }
+
+    // Prikazivanje pitanja
+    function showQuestion() {
+      if (currentQuestion >= questions.length) {
+        endGame();
+        return;
+      }
+      
+      answered = false;
+      currentAnswer = '';
+      const q = questions[currentQuestion];
+      
+      document.getElementById('question-text').textContent = q.text;
+      document.getElementById('question-emoji').textContent = q.type === 'multiplication' ? '🎯' : '🧩';
+      document.getElementById('current-q').textContent = currentQuestion + 1;
+      document.getElementById('progress-bar').style.width = `${(currentQuestion / taskCount) * 100}%`;
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('feedback').className = 'mt-6 text-xl font-bold h-8';
+      document.getElementById('answer-display').textContent = '0';
+      
+      document.getElementById('question-card').classList.add('bounce-in');
+      setTimeout(() => {
+        document.getElementById('question-card').classList.remove('bounce-in');
+      }, 400);
+    }
+
+    // Provjera odgovora
+    function checkAnswer() {
+      if (answered) return;
+      
+      const value = parseInt(currentAnswer);
+      if (isNaN(value) || currentAnswer === '') return;
+      
+      answered = true;
+      
+      const feedback = document.getElementById('feedback');
+      const q = questions[currentQuestion];
+      
+      // Onemogući sve gumbe
+      document.querySelectorAll('.digit-btn').forEach(btn => btn.disabled = true);
+      document.getElementById('check-btn').disabled = true;
+      document.getElementById('clear-btn').disabled = true;
+      
+      if (value === q.answer) {
+        score++;
+        document.getElementById('score').textContent = score;
+        feedback.textContent = '✅ Točno! Bravo!';
+        feedback.className = 'mt-6 text-xl font-bold h-8 text-green-400';
+        createFloatingEmoji(document.getElementById('question-card'), '⭐');
+        launchConfetti();
+      } else {
+        feedback.textContent = `❌ Netočno! Točan odgovor: ${q.answer}`;
+        feedback.className = 'mt-6 text-xl font-bold h-8 text-red-400';
+      }
+      
+      setTimeout(() => {
+        currentQuestion++;
+        // Omogući sve gumbe ponovno
+        document.querySelectorAll('.digit-btn').forEach(btn => btn.disabled = false);
+        document.getElementById('check-btn').disabled = false;
+        document.getElementById('clear-btn').disabled = false;
+        showQuestion();
+      }, 1500);
+    }
+    
+    // Dodaj znamenku
+    function addDigit(digit) {
+      if (answered) return;
+      if (currentAnswer.length < 3) {
+        currentAnswer += digit;
+        document.getElementById('answer-display').textContent = currentAnswer || '0';
+      }
+    }
+    
+    // Obriši sve znamenke
+    function clearAnswer() {
+      currentAnswer = '';
+      document.getElementById('answer-display').textContent = '0';
+    }
+
+    // Plutajući emoji efekt
+    function createFloatingEmoji(element, emoji) {
+      const rect = element.getBoundingClientRect();
+      const floater = document.createElement('div');
+      floater.className = 'floating-emoji';
+      floater.textContent = emoji;
+      floater.style.left = `${rect.left + rect.width / 2 - 16}px`;
+      floater.style.top = `${rect.top}px`;
+      document.body.appendChild(floater);
+      
+      setTimeout(() => floater.remove(), 1000);
+    }
+
+    // Vatromet efekt
+    function launchConfetti() {
+      const emojis = ['🎉', '⭐', '🌟', '✨', '🎊'];
+      for (let i = 0; i < 15; i++) {
+        setTimeout(() => {
+          const firework = document.createElement('div');
+          firework.className = 'firework';
+          firework.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+          firework.style.left = window.innerWidth / 2 + 'px';
+          firework.style.top = window.innerHeight / 2 + 'px';
+          firework.style.fontSize = '2rem';
+          
+          const angle = (Math.PI * 2 * i) / 15;
+          const velocity = 100;
+          const tx = Math.cos(angle) * velocity;
+          const ty = Math.sin(angle) * velocity;
+          
+          firework.style.setProperty('--tx', tx + 'px');
+          firework.style.setProperty('--ty', ty + 'px');
+          
+          document.body.appendChild(firework);
+          setTimeout(() => firework.remove(), 1000);
+        }, i * 30);
+      }
+    }
+
+    // Početak igre
+    function startGame() {
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('game-screen').classList.remove('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+  
+  currentQuestion = 0;
+  score = 0;
+  document.getElementById('score').textContent = 0;
+
+  // 👇 OVO JE KLJUČNO
+  document.getElementById('max-q').textContent = taskCount;
+
+  generateQuestions();
+  showQuestion();
+}
+
+    // Kraj igre
+    function endGame() {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('end-screen').classList.remove('hidden');
+      document.getElementById('end-screen').classList.add('bounce-in');
+      
+      const finalScore = document.getElementById('final-score');
+      const finalMax = document.getElementById('final-max');
+      const endTitle = document.getElementById('end-title');
+      const endMessage = document.getElementById('end-message');
+      const endEmoji = document.getElementById('end-emoji');
+      
+      finalScore.textContent = score;
+      finalMax.textContent = taskCount;
+      
+      const percentage = Math.round((score / taskCount) * 100);
+      
+      // Povratne informacije na temelju postotka
+      let emoji, title, message;
+      
+      if (percentage >= 90) {
+        emoji = '🏆';
+        title = 'Odličan rezultat!';
+        const messages = [
+          'Izvrsno! Nastavi ovako i dalje!',
+          'Fantastično! Matematika ti leži!',
+          'Bravo! Ovo je bilo odlično! 🌟'
+        ];
+        message = messages[Math.floor(Math.random() * messages.length)];
+      } else if (percentage >= 79) {
+        emoji = '⭐';
+        title = 'Vrlo dobar rezultat!';
+        const messages = [
+          'Odlično! Još malo vježbe i biti ćeš savršen/a.',
+          'Ide ti! Nastavi tako i dalje!',
+          'Super je! Samo još malo truda! 💪'
+        ];
+        message = messages[Math.floor(Math.random() * messages.length)];
+      } else if (percentage >= 61) {
+        emoji = '👍';
+        title = 'Dobar početak!';
+        const messages = [
+          'Ide ti dobro! No, treba ti još malo vježbe.',
+          'Dobar pokušaj! Vježbaj malo više.',
+          'Vidim da te zanima matematika! Nastavi s vježbanjem. 📚'
+        ];
+        message = messages[Math.floor(Math.random() * messages.length)];
+      } else if (percentage >= 51) {
+        emoji = '💪';
+        title = 'Nastavi s vježbanjem!';
+        const messages = [
+          'Trebaš više vježbe, ali vidim da se trudiš. Pokušaj ponovo!',
+          'Dobar pokušaj! Ponovi vježbu.',
+          'Matematika se uči ponavljanjem. Pokušaj ponovno! 🎯'
+        ];
+        message = messages[Math.floor(Math.random() * messages.length)];
+      } else {
+        emoji = '📚';
+        title = 'Trebaš više vježbati. Ne odustaj!';
+        const messages = [
+          'Ne odustaj! Vježbom će ti biti lakše.',
+          'Svaki početak je težak. Sigurno će ti bolje! Pokušaj ponovno.',
+          'Brzo ćeš se izvještiti. Vrati se na vježbu! 🚀'
+        ];
+        message = messages[Math.floor(Math.random() * messages.length)];
+      }
+      
+      endEmoji.textContent = emoji;
+      endTitle.textContent = title;
+      endMessage.textContent = message;
+      
+      launchConfetti();
+    }
+
+    // Povratak na početak
+    function resetToStart() {
+      document.getElementById('start-screen').classList.remove('hidden');
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('end-screen').classList.add('hidden');
+      
+      selectedNumbers.clear();
+      document.querySelectorAll('.stone-button').forEach(btn => {
+        btn.classList.remove('selected');
+      });
+      updateSelectedDisplay();
+    }
+
+    // Element SDK integracija
+    async function onConfigChange(config) {
+      const appTitle = document.getElementById('app-title');
+      const startBtn = document.getElementById('start-btn');
+      
+      if (appTitle) {
+        appTitle.textContent = config.app_title || defaultConfig.app_title;
+      }
+      if (startBtn) {
+        startBtn.textContent = config.start_button_text || defaultConfig.start_button_text;
+      }
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['start_button_text', config.start_button_text || defaultConfig.start_button_text]
+      ]);
+    }
+
+    // Inicijalizacija
+    createNumberButtons();
+    
+    // Odabir broja zadataka
+    document.querySelectorAll('.task-count-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.task-count-btn').forEach(b => {
+          b.style.background = 'rgba(255, 255, 255, 0.2)';
+        });
+        e.target.style.background = 'rgba(16, 185, 129, 0.5)';
+        taskCount = parseInt(e.target.dataset.tasks);
+        document.getElementById('selected-tasks').textContent = taskCount;
+      });
+    });
+    
+    // Odabir razine vježbanja
+    document.querySelectorAll('.level-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.level-btn').forEach(b => {
+          b.style.background = 'rgba(255, 255, 255, 0.2)';
+        });
+        e.target.style.background = 'rgba(16, 185, 129, 0.5)';
+        includeZero = e.target.dataset.includeZero === 'true';
+      });
+    });
+    
+    // Postavi početne vrijednosti
+    document.querySelectorAll('.task-count-btn')[1].click();
+    document.querySelectorAll('.level-btn')[1].click();
+    
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    
+    // Znamenka gumbi
+    document.querySelectorAll('.digit-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        addDigit(btn.dataset.digit);
+      });
+    });
+    
+    document.getElementById('check-btn').addEventListener('click', checkAnswer);
+    
+    document.getElementById('clear-btn').addEventListener('click', clearAnswer);
+    
+    // Enter tipka za potvrdu
+    document.addEventListener('keypress', (e) => {
+      if (!answered && e.key === 'Enter') {
+        checkAnswer();
+      } else if (!answered && e.key >= '0' && e.key <= '9') {
+        addDigit(e.key);
+      }
+    });
+    
+    document.getElementById('retry-btn').addEventListener('click', () => {
+      document.getElementById('end-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      currentQuestion = 0;
+      score = 0;
+      document.getElementById('score').textContent = 0;
+      generateQuestions();
+      showQuestion();
+    });
+    document.getElementById('new-game-btn').addEventListener('click', resetToStart);
+
+    // SDK inicijalizacija
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities,
+        mapToEditPanelValues
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9d41ce3d4373ec22',t:'MTc3MjEzMzY4OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
